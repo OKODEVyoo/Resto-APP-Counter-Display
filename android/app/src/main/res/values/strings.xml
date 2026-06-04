@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RestoApp Counter</string>
+    <string name="setup_title">Configuration initiale</string>
+    <string name="slug_hint">Identifiant restaurant (ex: la-sqala)</string>
+    <string name="backend_url_hint">URL backend (ex: http://192.168.1.10:3000)</string>
+    <string name="save_start">Enregistrer et démarrer</string>
+    <string name="loading">Chargement...</string>
+    <string name="connection_error">Erreur de connexion</string>
+    <string name="retry">Réessayer</string>
+</resources>
