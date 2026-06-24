@@ -44,13 +44,10 @@ export function CounterDisplay({ restaurant, slug }: Props) {
       <TopBar restaurant={restaurant} isConnected={isConnected} />
 
       <main
-        className="flex flex-1 overflow-hidden min-h-0 gap-3 p-3 pb-0"
+        className="flex flex-col lg:flex-row flex-1 overflow-y-auto lg:overflow-hidden min-h-0 gap-3 p-3 pb-0"
       >
-        {/* Left: Orders — 55% */}
-        <div
-          className="flex flex-col rounded-card overflow-hidden bg-surface shadow-card"
-          style={{ flex: '0 0 55%' }}
-        >
+        {/* Orders — full width on mobile, 55% on desktop */}
+        <div className="counter-col-orders flex flex-col rounded-card overflow-hidden bg-surface shadow-card" style={{ minHeight: '400px' }}>
           <OrderQueue
             orders={orders}
             slug={slug}
@@ -59,19 +56,13 @@ export function CounterDisplay({ restaurant, slug }: Props) {
           />
         </div>
 
-        {/* Middle: Requests + Activity — 20% */}
-        <div
-          className="flex flex-col rounded-card overflow-hidden bg-surface shadow-card"
-          style={{ flex: '0 0 calc(20% - 8px)' }}
-        >
+        {/* Requests — full width on mobile, 20% on desktop */}
+        <div className="counter-col-requests flex flex-col rounded-card overflow-hidden bg-surface shadow-card" style={{ minHeight: '300px' }}>
           <RequestsPanel requests={requests} onRequestUpdated={() => mutateRequests()} />
         </div>
 
-        {/* Right: Stats + Tables — 25% */}
-        <div
-          className="flex flex-col rounded-card overflow-hidden bg-surface shadow-card"
-          style={{ flex: '1' }}
-        >
+        {/* Stats — full width on mobile, remaining space on desktop */}
+        <div className="counter-col-stats flex flex-col rounded-card overflow-hidden bg-surface shadow-card" style={{ minHeight: '300px' }}>
           <StatsPanel
             restaurant={restaurant}
             analytics={analytics}

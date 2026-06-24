@@ -29,6 +29,13 @@
   }
 }
 
+/* Counter display 3-column layout — desktop only */
+@media (min-width: 1024px) {
+  .counter-col-orders   { flex: 0 0 55%; }
+  .counter-col-requests { flex: 0 0 calc(20% - 8px); }
+  .counter-col-stats    { flex: 1; }
+}
+
 @layer utilities {
   .bg-surface {
     background: white;
