@@ -31,10 +31,18 @@ export interface Order {
   payment_method: string | null
   total_amount: string
   notes: string | null
+  staff_notes?: string | null
   created_at: string
   updated_at: string
   order_items: OrderItem[]
   table: { table_number: number }
+  requests?: Array<{
+    id: string
+    type: string
+    status: string
+    created_at: string
+    custom_message: string | null
+  }>
 }
 
 export interface Request {
@@ -58,6 +66,17 @@ export interface Restaurant {
   currency: string
   timezone: string
   is_active: boolean
+  settings?: {
+    palette?: {
+      primary?: string
+      secondary?: string
+      background?: string
+      text?: string
+      accent?: string
+      card?: string
+      button?: string
+    }
+  } | null
 }
 
 export interface Table {
@@ -72,6 +91,7 @@ export interface Analytics {
   restaurant_id: string
   total_orders: number
   total_revenue: string
+  avg_prep_time_minutes?: number | null
   orders_by_status: Record<string, number>
   top_items: Array<{
     menu_item_id: string

@@ -7,11 +7,15 @@ interface CounterState {
   isMuted: boolean
   lang: 'fr' | 'en'
   printedOrderIds: Set<string>
+  soundType: 'bell' | 'chime' | 'beep'
+  autoPrint: boolean
   markOrdersSeen: (ids: string[]) => void
   markRequestsSeen: (ids: string[]) => void
   toggleMute: () => void
   setLang: (lang: 'fr' | 'en') => void
   markPrinted: (orderId: string) => void
+  setSoundType: (type: 'bell' | 'chime' | 'beep') => void
+  setAutoPrint: (v: boolean) => void
 }
 
 export const useCounterStore = create<CounterState>()(
@@ -22,6 +26,8 @@ export const useCounterStore = create<CounterState>()(
       isMuted: false,
       lang: 'fr' as const,
       printedOrderIds: new Set<string>(),
+      soundType: 'bell' as const,
+      autoPrint: false,
       markOrdersSeen: (ids) =>
         set((s) => ({ seenOrderIds: new Set([...s.seenOrderIds, ...ids]) })),
       markRequestsSeen: (ids) =>
@@ -30,11 +36,13 @@ export const useCounterStore = create<CounterState>()(
       setLang: (lang) => set({ lang }),
       markPrinted: (orderId) =>
         set((s) => ({ printedOrderIds: new Set([...s.printedOrderIds, orderId]) })),
+      setSoundType: (type) => set({ soundType: type }),
+      setAutoPrint: (v) => set({ autoPrint: v }),
     }),
     {
       name: 'counter-store',
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ isMuted: s.isMuted, lang: s.lang }),
+      partialize: (s) => ({ isMuted: s.isMuted, lang: s.lang, soundType: s.soundType, autoPrint: s.autoPrint }),
     }
   )
 )

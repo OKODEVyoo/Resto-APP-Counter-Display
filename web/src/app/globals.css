@@ -2,24 +2,118 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --accent: #3B82F6;
+  --accent-light: #DBEAFE;
+
+  --color-pending:   #94A3B8;
+  --color-confirmed: #3B82F6;
+  --color-preparing: #F59E0B;
+  --color-ready:     #10B981;
+  --color-served:    #06B6D4;
+  --color-paid:      #1E293B;
+  --color-cancelled: #EF4444;
+}
+
 @layer base {
   html, body {
-    @apply bg-bg text-slate-100;
+    background-color: #F3F4F6;
+    color: #111827;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     font-size: 15px;
+    -webkit-font-smoothing: antialiased;
   }
   * {
-    @apply border-slate-700;
+    -webkit-tap-highlight-color: transparent;
+    box-sizing: border-box;
   }
+}
+
+@layer utilities {
+  .bg-surface {
+    background: white;
+  }
+  .rounded-card {
+    border-radius: 16px;
+  }
+  .shadow-card {
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .text-primary {
+    color: #111827;
+  }
+  .text-secondary {
+    color: #6B7280;
+  }
+  .btn-touch {
+    min-height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .icon-md {
+    font-size: 20px;
+  }
+  .icon-lg {
+    font-size: 24px;
+  }
+  .icon-xl {
+    font-size: 32px;
+  }
+  .timer-green {
+    color: #10B981;
+  }
+  .timer-amber {
+    color: #F59E0B;
+  }
+  .timer-red {
+    color: #EF4444;
+    font-weight: bold;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(59, 130, 246, 0);
+  }
+}
+
+@keyframes pulse-ring {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 0.7;
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 300ms ease-out both;
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 2s ease-in-out infinite;
 }
 
 @media print {
   body * { visibility: hidden; }
   .print-ticket, .print-ticket * { visibility: visible; }
   .print-ticket {
-    position: absolute;
-    left: 0; top: 0;
-    font-family: monospace;
-    font-size: 14px;
-    white-space: pre;
+    position: absolute; left: 0; top: 0;
+    font-family: monospace; font-size: 14px; white-space: pre;
   }
 }

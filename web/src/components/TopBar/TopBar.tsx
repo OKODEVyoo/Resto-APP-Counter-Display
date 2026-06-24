@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useCounterStore } from '@/store/counterStore'
 import type { Restaurant } from '@/types'
 
@@ -10,49 +10,104 @@ interface Props {
 }
 
 export function TopBar({ restaurant, isConnected }: Props) {
-  const { isMuted, lang, toggleMute, setLang } = useCounterStore()
+  const { isMuted, toggleMute } = useCounterStore()
   const [time, setTime] = useState('')
 
   useEffect(() => {
-    const tick = () => setTime(new Date().toLocaleTimeString('fr-MA', { hour: '2-digit', minute: '2-digit', second: '2-digit' }))
+    function tick() {
+      const now = new Date()
+      const hh = String(now.getHours()).padStart(2, '0')
+      const mm = String(now.getMinutes()).padStart(2, '0')
+      setTime(`${hh}:${mm}`)
+    }
     tick()
     const id = setInterval(tick, 1000)
     return () => clearInterval(id)
   }, [])
 
   return (
-    <>
-      {!isConnected && (
-        <div className="bg-red-600 text-white text-center text-sm font-bold py-1 animate-pulse">
-          CONNEXION PERDUE — Vérification en cours...
-        </div>
-      )}
-      <header className="flex items-center justify-between px-4 py-2 bg-surface border-b border-slate-700 h-12">
-        <div className="flex items-center gap-2">
-          <span className={`w-2.5 h-2.5 rounded-full ${isConnected ? 'bg-green-400' : 'bg-red-500'}`} />
-          <span className="font-bold text-accent text-lg tracking-wide">{restaurant.name}</span>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <span className="text-slate-400 text-sm font-mono">{time}</span>
-
-          <button
-            onClick={() => setLang(lang === 'fr' ? 'en' : 'fr')}
-            className="text-xs font-bold px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 min-w-[36px] min-h-[36px]"
-            aria-label="Toggle language"
+    <header
+      className="flex items-center justify-between shrink-0"
+      style={{
+        height: '52px',
+        paddingLeft: '16px',
+        paddingRight: '16px',
+        backgroundColor: '#FFFFFF',
+        borderBottom: '1px solid #E5E7EB',
+      }}
+    >
+      {/* Left: logo + name */}
+      <div className="flex items-center gap-2.5">
+        {restaurant.logo_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={restaurant.logo_url}
+            alt=""
+            style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+          />
+        ) : (
+          <span
+            className="material-icons-outlined"
+            style={{ fontSize: 28, color: 'var(--accent)', flexShrink: 0 }}
           >
-            {lang.toUpperCase()}
-          </button>
+            storefront
+          </span>
+        )}
+        <span style={{ fontWeight: 500, fontSize: 16, color: '#111827' }}>
+          {restaurant.name}
+        </span>
+      </div>
 
-          <button
-            onClick={toggleMute}
-            className="text-xs font-bold px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 min-w-[36px] min-h-[36px]"
-            aria-label={isMuted ? 'Unmute' : 'Mute'}
-          >
-            {isMuted ? '🔇' : '🔔'}
-          </button>
+      {/* Right: connection status + sound toggle + clock */}
+      <div className="flex items-center" style={{ gap: 12 }}>
+        {/* Connection status */}
+        <div className="flex items-center" style={{ gap: 4 }}>
+          {isConnected ? (
+            <>
+              <span className="material-icons-outlined" style={{ color: '#10B981', fontSize: 18 }}>wifi</span>
+              <span style={{ color: '#10B981', fontSize: 12 }}>Connecte</span>
+            </>
+          ) : (
+            <>
+              <span className="material-icons-outlined" style={{ color: '#EF4444', fontSize: 18 }}>wifi_off</span>
+              <span style={{ color: '#EF4444', fontSize: 12, fontWeight: 600 }}>HORS LIGNE</span>
+            </>
+          )}
         </div>
-      </header>
-    </>
+
+        {/* Sound toggle */}
+        <button
+          onClick={toggleMute}
+          aria-label={isMuted ? 'Activer les notifications' : 'Couper les notifications'}
+          style={{
+            background: 'none',
+            border: 'none',
+            cursor: 'pointer',
+            padding: 4,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {isMuted ? (
+            <span className="material-icons-outlined" style={{ fontSize: 20, color: '#9CA3AF' }}>
+              notifications_off
+            </span>
+          ) : (
+            <span className="material-icons-outlined" style={{ fontSize: 20, color: 'var(--accent)' }}>
+              notifications_active
+            </span>
+          )}
+        </button>
+
+        {/* Live clock */}
+        <div className="flex items-center" style={{ gap: 4 }}>
+          <span className="material-icons-outlined" style={{ fontSize: 16, color: '#6B7280' }}>schedule</span>
+          <span style={{ fontSize: 13, color: '#6B7280', fontVariantNumeric: 'tabular-nums' }}>
+            {time}
+          </span>
+        </div>
+      </div>
+    </header>
   )
 }

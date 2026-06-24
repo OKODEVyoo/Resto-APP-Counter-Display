@@ -26,7 +26,7 @@ function beep(frequencies: number[], duration: number, volume = 0.3): void {
   osc.stop(c.currentTime + duration)
 }
 
-/** Bell chime for new orders */
+/** Bell — current default (880, 1100, 880) */
 export function playOrderSound(): void {
   beep([880, 1100, 880], 0.5)
 }
@@ -34,4 +34,21 @@ export function playOrderSound(): void {
 /** Short ping for new requests */
 export function playRequestSound(): void {
   beep([660, 880], 0.3, 0.2)
+}
+
+/** Chime — softer melody */
+export function playChimeSound(): void {
+  beep([523, 659, 784, 1047], 0.6, 0.2)
+}
+
+/** Signal — simple double beep */
+export function playSignalSound(): void {
+  beep([1000, 1000], 0.4, 0.35)
+}
+
+/** Play sound based on soundType setting */
+export function playOrderSoundForType(type: 'bell' | 'chime' | 'beep'): void {
+  if (type === 'bell') playOrderSound()
+  else if (type === 'chime') playChimeSound()
+  else playSignalSound()
 }

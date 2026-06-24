@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useCallback } from 'react'
-import { OrderStatusBadge } from '@/components/ui/Badge'
+import { useState, useEffect, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
 import { updateOrderStatus } from '@/lib/api'
 import { printOrder } from '@/lib/print'
 import { useCounterStore } from '@/store/counterStore'
@@ -17,117 +17,253 @@ const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
 
 const NEXT_LABEL: Partial<Record<OrderStatus, string>> = {
   pending:   'Confirmer',
-  confirmed: 'En cuisine',
-  preparing: 'Prêt',
+  confirmed: 'En preparation',
+  preparing: 'Pret !',
   ready:     'Servi',
-  served:    'Payé',
+  served:    'Paye',
 }
 
-function timeAgo(iso: string): { label: string; isLate: boolean } {
-  const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000)
-  return {
-    label: mins < 1 ? "À l'instant" : `${mins} min`,
-    isLate: mins >= 10,
-  }
+const BTN_COLOR: Partial<Record<OrderStatus, { bg: string; text: string }>> = {
+  pending:   { bg: '#2563EB', text: '#fff' },
+  confirmed: { bg: '#F59E0B', text: '#fff' },
+  preparing: { bg: '#10B981', text: '#fff' },
+  ready:     { bg: '#06B6D4', text: '#fff' },
+  served:    { bg: '#1E293B', text: '#fff' },
+}
+
+const STATUS_BADGE: Record<OrderStatus, { bg: string; text: string; label: string }> = {
+  pending:   { bg: '#F1F5F9', text: '#94A3B8', label: 'En attente' },
+  confirmed: { bg: '#DBEAFE', text: '#2563EB', label: 'Confirme' },
+  preparing: { bg: '#FEF3C7', text: '#D97706', label: 'En preparation' },
+  ready:     { bg: '#D1FAE5', text: '#059669', label: 'Pret' },
+  served:    { bg: '#CFFAFE', text: '#0891B2', label: 'Servi' },
+  paid:      { bg: '#F1F5F9', text: '#64748B', label: 'Paye' },
+  cancelled: { bg: '#FEE2E2', text: '#DC2626', label: 'Annule' },
+}
+
+function formatTimer(ms: number): string {
+  const totalSec = Math.floor(ms / 1000)
+  const mm = Math.floor(totalSec / 60).toString().padStart(2, '0')
+  const ss = (totalSec % 60).toString().padStart(2, '0')
+  return `${mm}:${ss}`
 }
 
 interface Props {
   order: Order
+  slug: string
   onUpdated: () => void
 }
 
-export function OrderCard({ order, onUpdated }: Props) {
-  const [expanded, setExpanded] = useState(false)
+export function OrderCard({ order, slug, onUpdated }: Props) {
+  const router = useRouter()
   const [loading, setLoading] = useState(false)
-  const { lang, printedOrderIds, markPrinted } = useCounterStore()
-  const { label: timeLabel, isLate } = timeAgo(order.created_at)
+  const [elapsed, setElapsed] = useState(Date.now() - new Date(order.created_at).getTime())
+  const [showNewBorder, setShowNewBorder] = useState(
+    Date.now() - new Date(order.created_at).getTime() < 30000
+  )
+  const { printedOrderIds, markPrinted } = useCounterStore()
+
+  const createdAt = new Date(order.created_at).getTime()
+  const isNew = Date.now() - createdAt < 30000
+  const elapsedMin = elapsed / 60000
+
+  // Live timer
+  useEffect(() => {
+    const id = setInterval(() => {
+      setElapsed(Date.now() - createdAt)
+    }, 1000)
+    return () => clearInterval(id)
+  }, [createdAt])
+
+  // Remove new-border after 5s
+  useEffect(() => {
+    if (!isNew) return
+    const id = setTimeout(() => setShowNewBorder(false), 5000)
+    return () => clearTimeout(id)
+  }, [isNew])
+
+  const isLate = elapsedMin >= 10
+
+  const timerClass =
+    elapsedMin < 5 ? 'timer-green' : elapsedMin < 10 ? 'timer-amber' : 'timer-red'
+
   const nextStatus = NEXT_STATUS[order.status]
-
-  const handleAdvance = useCallback(async (e: React.MouseEvent) => {
-    e.stopPropagation()
-    if (!nextStatus || loading) return
-    setLoading(true)
-    try {
-      await updateOrderStatus(order.id, nextStatus)
-      onUpdated()
-    } finally {
-      setLoading(false)
-    }
-  }, [nextStatus, loading, order.id, onUpdated])
-
-  const handlePrint = useCallback((e: React.MouseEvent) => {
-    e.stopPropagation()
-    printOrder(order, lang)
-    markPrinted(order.id)
-  }, [order, lang, markPrinted])
-
+  const badge = STATUS_BADGE[order.status]
+  const btnStyle = BTN_COLOR[order.status]
   const isPrinted = printedOrderIds.has(order.id)
+
+  const handleAdvance = useCallback(
+    async (e: React.MouseEvent) => {
+      e.stopPropagation()
+      if (!nextStatus || loading) return
+      setLoading(true)
+      try {
+        await updateOrderStatus(order.id, nextStatus)
+        onUpdated()
+      } finally {
+        setLoading(false)
+      }
+    },
+    [nextStatus, loading, order.id, onUpdated]
+  )
+
+  const handlePrint = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation()
+      printOrder(order, 'fr')
+      markPrinted(order.id)
+    },
+    [order, markPrinted]
+  )
+
+  const handleCardClick = useCallback(() => {
+    router.push(`/${slug}/orders/${order.id}`)
+  }, [router, slug, order.id])
+
+  const borderColor = isLate
+    ? '#EF4444'
+    : showNewBorder
+    ? 'var(--accent, #3B82F6)'
+    : 'transparent'
 
   return (
     <div
-      className={`bg-surface rounded-lg p-3 cursor-pointer animate-slide-in border ${
-        isLate ? 'border-red-500 animate-pulse-red' : 'border-slate-700'
-      }`}
-      onClick={() => setExpanded((v) => !v)}
+      className={isNew ? 'animate-fade-in' : undefined}
+      onClick={handleCardClick}
+      style={{
+        backgroundColor: '#fff',
+        borderRadius: 16,
+        padding: '12px 14px',
+        cursor: 'pointer',
+        boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
+        borderLeft: `3px solid ${borderColor}`,
+        transition: 'box-shadow 0.15s ease',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 12,
+      }}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="text-2xl font-black text-white">T{order.table.table_number}</span>
-          <div className="flex flex-col">
-            <span className={`text-xs font-semibold ${isLate ? 'text-red-400' : 'text-slate-400'}`}>
-              {timeLabel}
-            </span>
-            {order.customer_name && (
-              <span className="text-xs text-slate-500">{order.customer_name}</span>
-            )}
-          </div>
+      {/* Table circle 48px */}
+      <div
+        style={{
+          width: 48,
+          height: 48,
+          borderRadius: '50%',
+          backgroundColor: 'var(--accent)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          color: '#fff',
+          fontWeight: 800,
+          fontSize: 18,
+          flexShrink: 0,
+        }}
+      >
+        {order.table.table_number}
+      </div>
+
+      {/* Center info */}
+      <div style={{ flex: 1, minWidth: 0 }}>
+        {/* Timer */}
+        <div
+          className={timerClass}
+          style={{
+            fontSize: 15,
+            fontWeight: isLate ? 700 : 600,
+            lineHeight: 1.2,
+            fontVariantNumeric: 'tabular-nums',
+          }}
+        >
+          {formatTimer(elapsed)}
         </div>
-        <div className="flex flex-col items-end gap-1">
-          <OrderStatusBadge status={order.status} />
-          <span className="text-xs text-slate-400">
-            {order.order_items.length} article{order.order_items.length > 1 ? 's' : ''} · {order.total_amount} MAD
+
+        {/* Items + total */}
+        <div style={{ fontSize: 13, color: '#6B7280', marginTop: 2, lineHeight: 1.3 }}>
+          {order.order_items.length} article{order.order_items.length > 1 ? 's' : ''}{' '}
+          <span style={{ color: '#111827', fontWeight: 600 }}>
+            · {parseFloat(order.total_amount).toFixed(2)} MAD
           </span>
+        </div>
+
+        {/* Customer name */}
+        <div style={{ fontSize: 12, color: '#9CA3AF', marginTop: 1 }}>
+          {order.customer_name ?? 'Client anonyme'}
         </div>
       </div>
 
-      {expanded && (
-        <div className="mt-2 pt-2 border-t border-slate-700 space-y-1">
-          {order.order_items.map((item) => (
-            <div key={item.id} className="text-sm">
-              <span className="font-semibold text-white">{item.quantity}×</span>{' '}
-              <span className="text-slate-200">
-                {lang === 'en' ? item.menu_item.name_en : item.menu_item.name_fr}
-              </span>
-              {item.special_notes && (
-                <p className="text-xs text-amber-400 ml-4">↳ {item.special_notes}</p>
-              )}
-            </div>
-          ))}
-          {order.notes && (
-            <p className="text-xs text-slate-400 mt-1 italic">Note: {order.notes}</p>
-          )}
-        </div>
-      )}
+      {/* Right actions */}
+      <div
+        style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Status pill */}
+        <span
+          style={{
+            backgroundColor: badge.bg,
+            color: badge.text,
+            fontSize: 11,
+            fontWeight: 600,
+            padding: '3px 8px',
+            borderRadius: 9999,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {badge.label}
+        </span>
 
-      <div className="flex gap-2 mt-2" onClick={(e) => e.stopPropagation()}>
-        {nextStatus && (
+        {/* Action button */}
+        {nextStatus && btnStyle && (
           <button
             disabled={loading}
             onClick={handleAdvance}
-            className="flex-1 text-sm font-semibold py-1.5 rounded bg-accent hover:bg-accent-dark text-white disabled:opacity-50 min-h-[44px]"
+            style={{
+              height: 44,
+              minWidth: 100,
+              paddingLeft: 12,
+              paddingRight: 12,
+              borderRadius: 8,
+              border: 'none',
+              backgroundColor: loading ? '#D1D5DB' : btnStyle.bg,
+              color: btnStyle.text,
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: loading ? 'wait' : 'pointer',
+              transition: 'opacity 0.1s',
+              opacity: loading ? 0.7 : 1,
+              whiteSpace: 'nowrap',
+            }}
           >
             {loading ? '...' : NEXT_LABEL[order.status]}
           </button>
         )}
+
+        {/* Print button */}
         <button
           onClick={handlePrint}
-          className={`text-sm font-semibold px-3 py-1.5 rounded min-h-[44px] ${
-            isPrinted
-              ? 'bg-slate-700 text-slate-500'
-              : 'bg-slate-600 hover:bg-slate-500 text-slate-200'
-          }`}
+          aria-label="Imprimer"
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 8,
+            border: '1px solid #E5E7EB',
+            backgroundColor: isPrinted ? '#F9FAFB' : '#fff',
+            color: isPrinted ? '#9CA3AF' : '#6B7280',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}
         >
-          🖨 {isPrinted ? '✓' : ''}
+          {isPrinted ? (
+            <span className="material-icons-outlined" style={{ fontSize: 20, color: '#9CA3AF' }}>
+              check
+            </span>
+          ) : (
+            <span className="material-icons-outlined" style={{ fontSize: 20 }}>
+              print
+            </span>
+          )}
         </button>
       </div>
     </div>

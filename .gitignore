@@ -1,0 +1,33 @@
+# Dependencies
+web/node_modules/
+android/.gradle/
+android/build/
+android/app/build/
+
+# Next.js
+web/.next/
+web/out/
+
+# Env files — never commit credentials
+.env
+.env.local
+.env*.local
+.env.production
+web/.env
+web/.env.local
+web/.env*.local
+web/.env.production
+
+# Build artifacts
+*.tsbuildinfo
+web/tsconfig.tsbuildinfo
+
+# GSD planning artifacts
+docs/superpowers/
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+npm-debug.log*

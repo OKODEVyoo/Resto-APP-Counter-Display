@@ -35,8 +35,17 @@ export const fetchAnalytics = (restaurantId: string) =>
 export const fetchTables = (restaurantId: string) =>
   get<Table[]>(`/api/admin/tables?restaurant_id=${restaurantId}`)
 
+export const fetchOrder = (id: string) =>
+  get<Order>(`/api/admin/orders/${id}`)
+
+export const fetchOrdersByDate = (restaurantId: string, date: string) =>
+  get<Order[]>(`/api/admin/orders?restaurant_id=${restaurantId}&date=${date}`)
+
 export const updateOrderStatus = (id: string, status: OrderStatus) =>
   patch<Order>(`/api/admin/orders/${id}`, { status })
+
+export const updateOrderNotes = (id: string, staff_notes: string) =>
+  patch<Order>(`/api/admin/orders/${id}`, { staff_notes })
 
 export const updateRequestStatus = (id: string, status: RequestStatus) =>
   patch<Request>(`/api/admin/requests/${id}`, { status })

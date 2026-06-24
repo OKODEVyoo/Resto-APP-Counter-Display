@@ -1,20 +1,8 @@
 import { fetchRestaurant } from '@/lib/api'
 import { CounterDisplay } from './CounterDisplay'
-import { notFound } from 'next/navigation'
 
-interface Props {
-  params: Promise<{ slug: string }>
-}
-
-export default async function CounterPage({ params }: Props) {
+export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-
-  let restaurant
-  try {
-    restaurant = await fetchRestaurant(slug)
-  } catch {
-    notFound()
-  }
-
-  return <CounterDisplay restaurant={restaurant} />
+  const restaurant = await fetchRestaurant(slug)
+  return <CounterDisplay restaurant={restaurant} slug={slug} />
 }
