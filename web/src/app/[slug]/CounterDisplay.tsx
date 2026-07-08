@@ -18,7 +18,7 @@ interface Props {
 
 export function CounterDisplay({ restaurant, slug }: Props) {
   const { orders, requests, analytics, tables, isConnected, mutateOrders, mutateRequests } =
-    useCounterData(restaurant.id)
+    useCounterData(restaurant.id, slug)
 
   useNotifications(orders, requests)
   const { keepScreenOn } = useAndroidBridge()

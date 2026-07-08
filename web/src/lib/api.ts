@@ -2,8 +2,16 @@ import type { Restaurant, Order, Request, Analytics, Table, OrderStatus, Request
 
 const base = () => process.env.NEXT_PUBLIC_API_BASE_URL ?? ''
 
+export class ApiError extends Error {
+  constructor(message: string, public status: number) {
+    super(message)
+    this.name = 'ApiError'
+  }
+}
+
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(`${base()}${path}`)
+  if (res.status === 401) throw new ApiError('Unauthorized', 401)
   const json: ApiResponse<T> = await res.json()
   if (json.error) throw new Error(json.error)
   return json.data as T
@@ -15,6 +23,7 @@ async function patch<T>(path: string, body: Record<string, unknown>): Promise<T>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
+  if (res.status === 401) throw new ApiError('Unauthorized', 401)
   const json: ApiResponse<T> = await res.json()
   if (json.error) throw new Error(json.error)
   return json.data as T
