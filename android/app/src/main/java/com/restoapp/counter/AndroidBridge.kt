@@ -2,6 +2,7 @@ package com.restoapp.counter
 
 import android.app.Activity
 import android.content.Context
+import android.content.SharedPreferences
 import android.os.BatteryManager
 import android.os.Build
 import android.os.VibrationEffect
@@ -9,9 +10,14 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
+import androidx.fragment.app.FragmentActivity
 import org.json.JSONObject
 
-class AndroidBridge(private val activity: Activity) {
+class AndroidBridge(
+    private val activity: Activity,
+    private val prefs: SharedPreferences,
+    private val biometricHelper: BiometricHelper
+) {
 
     @JavascriptInterface
     fun keepScreenOn(enabled: Boolean) {
@@ -52,5 +58,46 @@ class AndroidBridge(private val activity: Activity) {
     fun printTicket(ticketData: String) {
         android.util.Log.d("AndroidBridge", "printTicket called:\n$ticketData")
         // TODO: implement ESC/POS Bluetooth printing
+    }
+
+    @JavascriptInterface
+    fun isBiometricAvailable(): Boolean = biometricHelper.isAvailable()
+
+    @JavascriptInterface
+    fun saveTokenBiometric(token: String) {
+        KeystoreHelper.encryptToken(token, prefs)
+    }
+
+    @JavascriptInterface
+    fun getRestaurantSlug(): String = prefs.getString("slug", "") ?: ""
+
+    @JavascriptInterface
+    fun requestBiometric(callbackId: String) {
+        activity.runOnUiThread {
+            if (activity is FragmentActivity) {
+                biometricHelper.authenticate(
+                    title = "Connexion",
+                    subtitle = prefs.getString("slug", "") ?: "",
+                    negativeButtonText = "Utiliser le code",
+                    onSuccess = {
+                        val token = KeystoreHelper.decryptToken(prefs)
+                        if (token != null) {
+                            (activity as? MainActivity)?.webView?.evaluateJavascript(
+                                "window.__biometricCallback_${callbackId}('${token}')", null
+                            )
+                        } else {
+                            (activity as? MainActivity)?.webView?.evaluateJavascript(
+                                "window.__biometricCallback_${callbackId}(null)", null
+                            )
+                        }
+                    },
+                    onFailure = {
+                        (activity as? MainActivity)?.webView?.evaluateJavascript(
+                            "window.__biometricCallback_${callbackId}(null)", null
+                        )
+                    }
+                )
+            }
+        }
     }
 }

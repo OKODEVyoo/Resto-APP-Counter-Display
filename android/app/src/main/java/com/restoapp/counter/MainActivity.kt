@@ -1,6 +1,7 @@
 package com.restoapp.counter
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.view.WindowInsets
@@ -15,7 +16,7 @@ import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var webView: WebView
+    internal lateinit var webView: WebView
     private lateinit var errorView: LinearLayout
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -40,6 +41,16 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
+        val prefs = getSharedPreferences("counter_prefs", MODE_PRIVATE)
+        val slug = prefs.getString("slug", null)
+        val backendUrl = prefs.getString("backend_url", null)
+
+        if (slug.isNullOrBlank() || backendUrl.isNullOrBlank()) {
+            startActivity(Intent(this, SetupActivity::class.java))
+            finish()
+            return
+        }
+
         setContentView(R.layout.activity_main)
 
         webView = findViewById(R.id.webView)
@@ -56,7 +67,8 @@ class MainActivity : AppCompatActivity() {
             builtInZoomControls = false
         }
 
-        webView.addJavascriptInterface(AndroidBridge(this), "AndroidBridge")
+        val biometricHelper = BiometricHelper(this)
+        webView.addJavascriptInterface(AndroidBridge(this, prefs, biometricHelper), "AndroidBridge")
 
         webView.webViewClient = object : WebViewClient() {
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
